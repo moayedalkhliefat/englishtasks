@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Check Submission - English Task</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span class="brand-icon">📚</span>
+        English Task
+      </a>
+      <button class="menu-toggle" onclick="toggleMenu()" aria-label="Toggle menu">☰</button>
+      <div class="navbar-links" id="navLinks">
+        <a href="index.html">🏠 Home</a>
+        <a href="submit.html">📤 Submit Work</a>
+        <a href="status.html" class="active">🔍 Check Status</a>
+        <a href="login.html">👩‍🏫 Teacher</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container" style="padding-top: 2rem; padding-bottom: 3rem; max-width: 700px;">
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon cyan">🔍</div>
+        <h3>Check Your Submission</h3>
+      </div>
+
+      <p>Enter your details and Submission ID to check the status of your English task.</p>
+
+      <div id="statusAlert"></div>
+
+      <div class="form-group">
+        <label>Student Name <span class="required">*</span></label>
+        <input type="text" id="checkName" class="form-control" placeholder="Enter your full name" maxlength="100">
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label>Grade <span class="required">*</span></label>
+          <select id="checkGrade" class="form-control">
+            <option value="">Select Grade</option>
+            <option value="6">Grade 6</option>
+            <option value="7">Grade 7</option>
+            <option value="8">Grade 8</option>
+            <option value="9">Grade 9</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Section <span class="required">*</span></label>
+          <select id="checkSection" class="form-control">
+            <option value="">Select Section</option>
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
+            <option value="D">Section D</option>
+            <option value="E">Section E</option>
+            <option value="F">Section F</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Submission ID <span class="required">*</span></label>
+        <input type="text" id="checkId" class="form-control" placeholder="Enter your Submission ID (e.g., ET-XXXXXX)" maxlength="20" style="text-transform: uppercase; letter-spacing: 1px;">
+      </div>
+
+      <button class="btn btn-primary btn-lg btn-block" id="checkBtn" onclick="checkSubmission()">
+        🔍 Check Status
+      </button>
+    </div>
+
+    <!-- Results -->
+    <div id="statusResult" style="display: none; margin-top: 2rem;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon green">📋</div>
+          <h3>Submission Details</h3>
+        </div>
+
+        <div class="submission-details">
+          <div class="detail-row">
+            <span class="detail-label">👤 Student Name</span>
+            <span class="detail-value" id="resultName">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">🎓 Grade</span>
+            <span class="detail-value" id="resultGrade">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">🏫 Section</span>
+            <span class="detail-value" id="resultSection">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📄 File</span>
+            <span class="detail-value" id="resultFile">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📅 Submitted</span>
+            <span class="detail-value" id="resultDate">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📊 Status</span>
+            <span class="detail-value" id="resultStatus">-</span>
+          </div>
+        </div>
+
+        <!-- Mark & Feedback (shown only if reviewed) -->
+        <div id="feedbackSection" style="display: none; margin-top: 1.5rem;">
+          <div style="background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(6,182,212,0.08)); border-radius: var(--radius-lg); padding: 1.5rem; border: 1px solid rgba(16,185,129,0.2);">
+            <h4 style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; color: var(--accent-green);">
+              📝 Teacher Feedback
+            </h4>
+
+            <div id="markDisplay" style="display: none; margin-bottom: 1rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span style="font-size: 2.5rem;">⭐</span>
+                <div>
+                  <p style="margin: 0; font-size: 0.85rem; color: var(--text-light);">Your Mark</p>
+                  <p id="resultMark" style="margin: 0; font-size: 2rem; font-weight: 800; color: var(--text);">-</p>
+                </div>
+              </div>
+            </div>
+
+            <div id="commentDisplay" style="display: none;">
+              <p style="margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--text-light); font-weight: 600;">Teacher's Comments:</p>
+              <div id="resultFeedback" style="background: white; padding: 1rem; border-radius: var(--radius); font-size: 0.95rem; line-height: 1.6; color: var(--text); border: 1px solid var(--border);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resubmission Message -->
+        <div id="resubmitSection" style="display: none; margin-top: 1.5rem;">
+          <div class="alert alert-warning">
+            <span class="alert-icon">🔄</span>
+            <div>
+              <strong>Your teacher has requested a resubmission.</strong>
+              <p id="resubmitReason" style="margin: 0.5rem 0 0;"></p>
+              <a href="submit.html" class="btn btn-warning btn-sm" style="margin-top: 0.75rem;">📤 Submit Again</a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">📚 English Task</p>
+      <p>An online platform for submitting English assignments.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/status.js"></script>
+</body>
+</html>

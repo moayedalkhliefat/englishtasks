@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit Your Work - English Task</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span class="brand-icon">📚</span>
+        English Task
+      </a>
+      <button class="menu-toggle" onclick="toggleMenu()" aria-label="Toggle menu">☰</button>
+      <div class="navbar-links" id="navLinks">
+        <a href="index.html">🏠 Home</a>
+        <a href="submit.html" class="active">📤 Submit Work</a>
+        <a href="status.html">🔍 Check Status</a>
+        <a href="login.html">👩‍🏫 Teacher</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container" style="padding-top: 2rem; padding-bottom: 3rem; max-width: 700px;">
+
+    <!-- Deadline Banner -->
+    <div id="deadlineBanner" class="deadline-banner" style="display:none;">
+      <span class="deadline-icon">⏰</span>
+      <span id="deadlineText">Loading deadline...</span>
+    </div>
+
+    <!-- Deadline Passed Message -->
+    <div id="deadlinePassedMsg" style="display:none;">
+      <div class="alert alert-danger" style="text-align: center; justify-content: center;">
+        <span class="alert-icon">🚫</span>
+        <div>
+          <strong>The submission deadline has passed.</strong>
+          <p style="margin: 0.5rem 0 0; color: inherit;">New submissions are no longer accepted. Please contact your teacher if you need an extension.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submission Form -->
+    <div id="submissionForm">
+      <!-- Steps Indicator -->
+      <div class="steps" id="stepsIndicator">
+        <div class="step active" data-step="1">
+          <span class="step-number">1</span>
+          <span>Your Info</span>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step" data-step="2">
+          <span class="step-number">2</span>
+          <span>Upload File</span>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step" data-step="3">
+          <span class="step-number">3</span>
+          <span>Review</span>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step" data-step="4">
+          <span class="step-number">4</span>
+          <span>Submit</span>
+        </div>
+      </div>
+
+      <!-- Step 1: Student Information -->
+      <div class="card" id="step1">
+        <div class="card-header">
+          <div class="card-icon blue">👤</div>
+          <h3>Your Information</h3>
+        </div>
+
+        <div id="step1Alert"></div>
+
+        <div class="form-group">
+          <label>Student Name <span class="required">*</span></label>
+          <input type="text" id="studentName" class="form-control" placeholder="Enter your full name" maxlength="100">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label>Grade <span class="required">*</span></label>
+            <select id="studentGrade" class="form-control">
+              <option value="">Select Grade</option>
+              <option value="6">Grade 6</option>
+              <option value="7">Grade 7</option>
+              <option value="8">Grade 8</option>
+              <option value="9">Grade 9</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Section <span class="required">*</span></label>
+            <select id="studentSection" class="form-control">
+              <option value="">Select Section</option>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+              <option value="D">Section D</option>
+              <option value="E">Section E</option>
+              <option value="F">Section F</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block" onclick="goToStep(2)">
+          Next: Upload File ➡️
+        </button>
+      </div>
+
+      <!-- Step 2: File Upload -->
+      <div class="card" id="step2" style="display: none;">
+        <div class="card-header">
+          <div class="card-icon green">📎</div>
+          <h3>Upload Your File</h3>
+        </div>
+
+        <div id="step2Alert"></div>
+
+        <div class="file-upload-area" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.bmp,.txt,.rtf,.odt,.ods,.odp,.csv,.zip,.rar">
+          <span class="upload-icon">📁</span>
+          <h4>Drag & Drop your file here</h4>
+          <p>or click to browse your files</p>
+          <p style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-lighter);">
+            PDF, Word, PowerPoint, Excel, Images, Text files (Max 50MB)
+          </p>
+        </div>
+
+        <div class="file-info" id="fileInfo">
+          <span class="file-icon">📄</span>
+          <div class="file-details">
+            <div class="file-name" id="fileName">-</div>
+            <div class="file-size" id="fileSize">-</div>
+          </div>
+          <button class="btn btn-sm btn-outline" onclick="removeFile()" title="Remove file">✕</button>
+        </div>
+
+        <div class="progress-container" id="progressContainer">
+          <div class="progress-bar-bg">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <div class="progress-text" id="progressText">0%</div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+          <button class="btn btn-outline" onclick="goToStep(1)" style="flex: 0 0 auto;">
+            ⬅️ Back
+          </button>
+          <button class="btn btn-primary btn-lg" onclick="goToStep(3)" style="flex: 1;">
+            Next: Review ➡️
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Review -->
+      <div class="card" id="step3" style="display: none;">
+        <div class="card-header">
+          <div class="card-icon purple">👀</div>
+          <h3>Review Your Submission</h3>
+        </div>
+
+        <div id="step3Alert"></div>
+
+        <div class="submission-details">
+          <div class="detail-row">
+            <span class="detail-label">👤 Student Name</span>
+            <span class="detail-value" id="reviewName">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">🎓 Grade</span>
+            <span class="detail-value" id="reviewGrade">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">🏫 Section</span>
+            <span class="detail-value" id="reviewSection">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📄 File</span>
+            <span class="detail-value" id="reviewFile">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📏 File Size</span>
+            <span class="detail-value" id="reviewFileSize">-</span>
+          </div>
+        </div>
+
+        <div class="alert alert-info">
+          <span class="alert-icon">ℹ️</span>
+          <div>Please review your information carefully before submitting. Make sure everything is correct.</div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+          <button class="btn btn-outline" onclick="goToStep(2)" style="flex: 0 0 auto;">
+            ⬅️ Back
+          </button>
+          <button class="btn btn-success btn-lg" id="submitBtn" onclick="submitTask()" style="flex: 1;">
+            📤 Submit Task
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Success -->
+    <div class="card" id="step4" style="display: none;">
+      <div class="success-container">
+        <div class="success-icon">✅</div>
+        <h2>Submission Successful!</h2>
+        <p>Your English Task has been received by your teacher.</p>
+
+        <div class="submission-details">
+          <div class="detail-row">
+            <span class="detail-label">👤 Student Name</span>
+            <span class="detail-value" id="successName">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">🎓 Grade</span>
+            <span class="detail-value" id="successGrade">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">🏫 Section</span>
+            <span class="detail-value" id="successSection">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📅 Submitted</span>
+            <span class="detail-value" id="successDate">-</span>
+          </div>
+        </div>
+
+        <p style="margin-top: 1.5rem; font-weight: 600;">Your Submission ID:</p>
+        <div class="submission-id" id="successId">-</div>
+        <p style="font-size: 0.85rem; color: var(--text-light); margin-top: 0.5rem;">
+          ⚠️ Save this ID! You need it to check your submission status.
+        </p>
+
+        <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap;">
+          <a href="status.html" class="btn btn-primary">🔍 Check My Status</a>
+          <a href="submit.html" class="btn btn-outline">📤 Submit Another</a>
+          <a href="index.html" class="btn btn-outline">🏠 Go Home</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">📚 English Task</p>
+      <p>An online platform for submitting English assignments.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/submit.js"></script>
+</body>
+</html>

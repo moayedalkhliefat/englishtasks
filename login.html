@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Login - English Task</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span class="brand-icon">📚</span>
+        English Task
+      </a>
+      <button class="menu-toggle" onclick="toggleMenu()" aria-label="Toggle menu">☰</button>
+      <div class="navbar-links" id="navLinks">
+        <a href="index.html">🏠 Home</a>
+        <a href="submit.html">📤 Submit Work</a>
+        <a href="status.html">🔍 Check Status</a>
+        <a href="login.html" class="active">👩‍🏫 Teacher</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-icon">👩‍🏫</div>
+      <h2>Teacher Login</h2>
+      <p class="login-subtitle">Enter your password to access the dashboard.</p>
+
+      <div id="loginAlert"></div>
+
+      <div class="form-group" style="text-align: left;">
+        <label>Password <span class="required">*</span></label>
+        <input type="password" id="loginPassword" class="form-control" placeholder="Enter teacher password" onkeydown="if(event.key==='Enter') teacherLogin()">
+      </div>
+
+      <button class="btn btn-primary btn-lg btn-block" id="loginBtn" onclick="teacherLogin()">
+        🔐 Login to Dashboard
+      </button>
+
+      <p style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-lighter);">
+        Only authorized teachers can access the dashboard.
+      </p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">📚 English Task</p>
+      <p>An online platform for submitting English assignments.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // Check if already logged in
+    if (sessionStorage.getItem('teacher_logged_in') === 'true') {
+      window.location.href = 'dashboard.html';
+    }
+
+    function teacherLogin() {
+      const password = document.getElementById('loginPassword').value.trim();
+      const alertDiv = document.getElementById('loginAlert');
+
+      if (!password) {
+        alertDiv.innerHTML = '<div class="alert alert-danger"><span class="alert-icon">⚠️</span><div>Please enter the teacher password.</div></div>';
+        return;
+      }
+
+      // Check against configured password
+      if (password === TEACHER_PASSWORD) {
+        sessionStorage.setItem('teacher_logged_in', 'true');
+        showToast('Login successful! Redirecting...', 'success');
+        setTimeout(() => {
+          window.location.href = 'dashboard.html';
+        }, 500);
+      } else {
+        alertDiv.innerHTML = '<div class="alert alert-danger"><span class="alert-icon">❌</span><div>Incorrect password. Please try again.</div></div>';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginPassword').focus();
+      }
+    }
+  </script>
+</body>
+</html>

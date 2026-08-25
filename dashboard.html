@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Dashboard - English Task</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span class="brand-icon">📚</span>
+        English Task
+      </a>
+      <button class="menu-toggle" onclick="toggleMenu()" aria-label="Toggle menu">☰</button>
+      <div class="navbar-links" id="navLinks">
+        <a href="dashboard.html" class="active">📊 Dashboard</a>
+        <a href="#" onclick="logoutTeacher()">🚪 Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container" style="padding-top: 2rem; padding-bottom: 3rem;">
+
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+      <h2>📊 Teacher Dashboard</h2>
+      <div class="teacher-profile" onclick="openTeacherProfile()">
+        <div class="teacher-avatar" id="teacherAvatar">M</div>
+        <div>
+          <div class="teacher-name" id="teacherDisplayName">Mr. Moayed Alkhliefat</div>
+          <div style="font-size: 0.75rem; color: var(--text-lighter);">Click to edit</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-icon">📦</div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">Total Submissions</div>
+      </div>
+      <div class="stat-card reviewed">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="statReviewed">0</div>
+        <div class="stat-label">Reviewed</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-value" id="statPending">0</div>
+        <div class="stat-label">Pending Review</div>
+      </div>
+      <div class="stat-card resubmit">
+        <div class="stat-icon">🔄</div>
+        <div class="stat-value" id="statResubmit">0</div>
+        <div class="stat-label">Needs Resubmission</div>
+      </div>
+      <div class="stat-card average">
+        <div class="stat-icon">📈</div>
+        <div class="stat-value" id="statAverage">-</div>
+        <div class="stat-label">Average Mark</div>
+      </div>
+    </div>
+
+    <!-- Deadline Management -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span style="font-size: 1.5rem;">⏰</span>
+          <div>
+            <h4 style="margin: 0;">Submission Deadline</h4>
+            <p id="currentDeadline" style="margin: 0; font-size: 0.9rem;">Loading...</p>
+          </div>
+        </div>
+        <button class="btn btn-warning btn-sm" onclick="openDeadlineModal()">
+          ✏️ Change Deadline
+        </button>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="filters-row">
+        <div class="filter-group" style="flex: 2;">
+          <label>Search Student</label>
+          <input type="text" id="filterSearch" class="form-control" placeholder="🔍 Search by student name..." oninput="applyFilters()">
+        </div>
+        <div class="filter-group">
+          <label>Grade</label>
+          <select id="filterGrade" class="form-control" onchange="applyFilters()">
+            <option value="">All Grades</option>
+            <option value="6">Grade 6</option>
+            <option value="7">Grade 7</option>
+            <option value="8">Grade 8</option>
+            <option value="9">Grade 9</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Section</label>
+          <select id="filterSection" class="form-control" onchange="applyFilters()">
+            <option value="">All Sections</option>
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
+            <option value="D">Section D</option>
+            <option value="E">Section E</option>
+            <option value="F">Section F</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Status</label>
+          <select id="filterStatus" class="form-control" onchange="applyFilters()">
+            <option value="">All Status</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Reviewed">Reviewed</option>
+            <option value="Needs Resubmission">Needs Resubmission</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Sort By</label>
+          <select id="filterSort" class="form-control" onchange="applyFilters()">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="name">Student Name</option>
+            <option value="grade">Grade</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submissions Table (Desktop) -->
+    <div class="table-container" id="tableContainer">
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Grade</th>
+              <th>Section</th>
+              <th>File Name</th>
+              <th>Submitted</th>
+              <th>Status</th>
+              <th>Mark</th>
+              <th>Feedback</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="submissionsBody">
+            <tr>
+              <td colspan="9">
+                <div class="empty-state">
+                  <div class="empty-icon">📭</div>
+                  <h3>No submissions yet</h3>
+                  <p>Submissions will appear here when students submit their work.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Submissions Mobile Cards -->
+    <div class="mobile-cards" id="mobileCards">
+      <div class="empty-state" id="mobileEmpty">
+        <div class="empty-icon">📭</div>
+        <h3>No submissions yet</h3>
+        <p>Submissions will appear here when students submit their work.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">📚 English Task</p>
+      <p>Teacher Dashboard &copy; 2026</p>
+    </div>
+  </footer>
+
+  <!-- Review Modal -->
+  <div class="modal-overlay" id="reviewModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📝 Review Submission</h3>
+        <button class="modal-close" onclick="closeModal('reviewModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="reviewAlert"></div>
+
+        <div class="submission-details" style="margin-bottom: 1.5rem;">
+          <div class="detail-row">
+            <span class="detail-label">👤 Student</span>
+            <span class="detail-value" id="reviewStudentName">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">🎓 Grade / Section</span>
+            <span class="detail-value" id="reviewGradeSection">-</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📄 File</span>
+            <span class="detail-value" id="reviewFileName">-</span>
+          </div>
+        </div>
+
+        <div class="review-form">
+          <div class="form-group">
+            <label>Mark (0–100)</label>
+            <div class="mark-input-group">
+              <input type="number" id="reviewMark" class="form-control" min="0" max="100" placeholder="0">
+              <span>/ 100</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Status</label>
+            <select id="reviewStatus" class="form-control">
+              <option value="Under Review">Under Review</option>
+              <option value="Reviewed">Reviewed</option>
+              <option value="Needs Resubmission">Needs Resubmission</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Teacher Feedback</label>
+            <textarea id="reviewFeedback" class="form-control" placeholder="Write your feedback for the student..." rows="4"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('reviewModal')">Cancel</button>
+        <button class="btn btn-success" id="saveReviewBtn" onclick="saveReview()">💾 Save Review</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Preview Modal -->
+  <div class="modal-overlay" id="previewModal">
+    <div class="modal" style="max-width: 800px;">
+      <div class="modal-header">
+        <h3>👁️ File Preview</h3>
+        <button class="modal-close" onclick="closeModal('previewModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 0;">
+        <div id="previewContent" class="file-preview-container"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('previewModal')">Close</button>
+        <a id="previewDownloadBtn" href="#" target="_blank" class="btn btn-primary">⬇️ Download File</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deadline Modal -->
+  <div class="modal-overlay" id="deadlineModal">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3>⏰ Change Deadline</h3>
+        <button class="modal-close" onclick="closeModal('deadlineModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Deadline Date & Time</label>
+          <input type="datetime-local" id="newDeadline" class="form-control">
+        </div>
+        <div class="alert alert-info">
+          <span class="alert-icon">ℹ️</span>
+          <div>Students will see this deadline on the submission page. After this date, new submissions will be blocked.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('deadlineModal')">Cancel</button>
+        <button class="btn btn-warning" onclick="saveDeadline()">💾 Save Deadline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Profile Modal -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3>👩‍🏫 Edit Teacher Name</h3>
+        <button class="modal-close" onclick="closeModal('profileModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Teacher Name</label>
+          <input type="text" id="editTeacherName" class="form-control" placeholder="Enter teacher name">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('profileModal')">Cancel</button>
+        <button class="btn btn-success" onclick="saveTeacherName()">💾 Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal" style="max-width: 440px;">
+      <div class="modal-body">
+        <div class="confirm-dialog">
+          <div class="confirm-icon">🗑️</div>
+          <h3>Delete Submission?</h3>
+          <p>Are you sure you want to delete this submission? This action cannot be undone.</p>
+          <div class="confirm-actions">
+            <button class="btn btn-outline" onclick="closeModal('deleteModal')">Cancel</button>
+            <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">🗑️ Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

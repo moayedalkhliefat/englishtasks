@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Task - Submit Your English Work</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span class="brand-icon">📚</span>
+        English Task
+      </a>
+      <button class="menu-toggle" onclick="toggleMenu()" aria-label="Toggle menu">☰</button>
+      <div class="navbar-links" id="navLinks">
+        <a href="index.html" class="active">🏠 Home</a>
+        <a href="submit.html">📤 Submit Work</a>
+        <a href="status.html">🔍 Check Status</a>
+        <a href="login.html">👩‍🏫 Teacher</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-content">
+      <span class="hero-icon">📝</span>
+      <h1>English Task</h1>
+      <p class="subtitle">Welcome! Submit your English work here.</p>
+      <div id="homeDeadline" class="deadline-banner" style="display:none;">
+        <span class="deadline-icon">⏰</span>
+        <span id="homeDeadlineText">Loading deadline...</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="container" style="padding-top: 2rem; padding-bottom: 2rem;">
+
+    <!-- Action Cards -->
+    <div class="action-cards">
+      <a href="submit.html" class="action-card submit-card">
+        <span class="card-emoji">📤</span>
+        <h3>Submit My Work</h3>
+        <p>Upload and submit your completed English assignment to your teacher.</p>
+      </a>
+      <a href="status.html" class="action-card status-card">
+        <span class="card-emoji">🔍</span>
+        <h3>Check My Submission</h3>
+        <p>View the status of your submission, see your mark, and read teacher feedback.</p>
+      </a>
+    </div>
+
+    <!-- How It Works -->
+    <div class="card" style="margin-top: 2rem;">
+      <div class="card-header">
+        <div class="card-icon blue">📖</div>
+        <h3>How It Works</h3>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+        <div style="text-align: center; padding: 1rem;">
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">1️⃣</div>
+          <h4 style="margin-bottom: 0.5rem;">Enter Your Info</h4>
+          <p style="font-size: 0.9rem;">Type your name, grade, and section.</p>
+        </div>
+        <div style="text-align: center; padding: 1rem;">
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">2️⃣</div>
+          <h4 style="margin-bottom: 0.5rem;">Upload Your File</h4>
+          <p style="font-size: 0.9rem;">Choose your completed English task file.</p>
+        </div>
+        <div style="text-align: center; padding: 1rem;">
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">3️⃣</div>
+          <h4 style="margin-bottom: 0.5rem;">Submit</h4>
+          <p style="font-size: 0.9rem;">Click submit and receive your Submission ID.</p>
+        </div>
+        <div style="text-align: center; padding: 1rem;">
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">4️⃣</div>
+          <h4 style="margin-bottom: 0.5rem;">Check Status</h4>
+          <p style="font-size: 0.9rem;">Come back anytime to see your mark and feedback.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tips Section -->
+    <div class="card" style="margin-top: 2rem;">
+      <div class="card-header">
+        <div class="card-icon green">💡</div>
+        <h3>Tips for Students</h3>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem;">
+          <span style="font-size: 1.5rem;">✅</span>
+          <div>
+            <h4 style="font-size: 1rem; margin-bottom: 0.25rem;">Submit Before the Deadline</h4>
+            <p style="font-size: 0.85rem; margin: 0;">Make sure to submit your work before the deadline passes.</p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem;">
+          <span style="font-size: 1.5rem;">📝</span>
+          <div>
+            <h4 style="font-size: 1rem; margin-bottom: 0.25rem;">Save Your Submission ID</h4>
+            <p style="font-size: 0.85rem; margin: 0;">Keep your Submission ID safe — you need it to check your status.</p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem;">
+          <span style="font-size: 1.5rem;">📄</span>
+          <div>
+            <h4 style="font-size: 1rem; margin-bottom: 0.25rem;">Check Your File</h4>
+            <p style="font-size: 0.85rem; margin: 0;">Make sure you upload the correct file before submitting.</p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem;">
+          <span style="font-size: 1.5rem;">🔄</span>
+          <div>
+            <h4 style="font-size: 1rem; margin-bottom: 0.25rem;">Resubmit if Needed</h4>
+            <p style="font-size: 0.85rem; margin: 0;">If your teacher asks for changes, you can submit again.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">📚 English Task</p>
+      <p>An online platform for submitting English assignments.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // Load deadline on homepage
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const deadline = await getDeadline();
+        if (deadline) {
+          const deadlineDate = new Date(deadline);
+          const now = new Date();
+          const banner = document.getElementById('homeDeadline');
+          const text = document.getElementById('homeDeadlineText');
+
+          if (now > deadlineDate) {
+            banner.classList.add('deadline-passed');
+            text.textContent = 'The submission deadline has passed.';
+          } else {
+            text.textContent = 'Submission Deadline: ' + formatDateTime(deadline);
+          }
+          banner.style.display = 'flex';
+        }
+      } catch (e) {
+        console.log('Could not load deadline:', e);
+      }
+    });
+  </script>
+</body>
+</html>
