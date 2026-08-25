@@ -9,7 +9,7 @@
 // ============================================
 
 const SUPABASE_URL = 'https://qhqudpgmgyfclecxwagr.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_jdIrbdoqoi-jrULiU3OokA_u2IB71_H';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFocXVkcGdtZ3lmY2xlY3h3YWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2NTA2OTksImV4cCI6MjEwMzIyNjY5OX0.WqtXpzI0jTpf_-mrWjFoP89sJXhTTQoHBLGRI0Z5RBg';
 
 // Teacher dashboard password (change this to a strong password)
 const TEACHER_PASSWORD = 'EEee11@@';
