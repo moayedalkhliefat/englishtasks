@@ -75,6 +75,99 @@
       </div>
     </div>
 
+    <!-- Progress Chart & Export -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+      <!-- Line Graph -->
+      <div class="card" id="chartCard">
+        <div class="card-header">
+          <div class="card-icon purple">📈</div>
+          <h3>Student Progress</h3>
+        </div>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+          <div class="filter-group" style="min-width: 150px;">
+            <label>Student</label>
+            <select id="chartStudent" class="form-control" onchange="updateChart()" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+              <option value="all">All Students (Average)</option>
+            </select>
+          </div>
+          <div class="filter-group" style="min-width: 120px;">
+            <label>Grade</label>
+            <select id="chartGrade" class="form-control" onchange="updateChartStudentList(); updateChart();" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+              <option value="">All Grades</option>
+              <option value="6">Grade 6</option>
+              <option value="7">Grade 7</option>
+              <option value="8">Grade 8</option>
+              <option value="9">Grade 9</option>
+            </select>
+          </div>
+          <div class="filter-group" style="min-width: 120px;">
+            <label>Section</label>
+            <select id="chartSection" class="form-control" onchange="updateChartStudentList(); updateChart();" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+              <option value="">All Sections</option>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+              <option value="D">Section D</option>
+              <option value="E">Section E</option>
+              <option value="F">Section F</option>
+            </select>
+          </div>
+        </div>
+        <div style="position: relative; height: 300px;">
+          <canvas id="progressChart"></canvas>
+        </div>
+        <div id="chartNoData" style="display: none; text-align: center; padding: 2rem; color: var(--text-light);">
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📊</div>
+          <p>No reviewed submissions yet. Marks will appear here once you review student work.</p>
+        </div>
+      </div>
+
+      <!-- Export & Quick Actions -->
+      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon green">📥</div>
+            <h3>Export Data</h3>
+          </div>
+          <p style="font-size: 0.9rem; margin-bottom: 1rem;">Download student results as an Excel spreadsheet.</p>
+          <button class="btn btn-success btn-block" onclick="exportAllResults()">
+            📊 Download All Results
+          </button>
+          <button class="btn btn-primary btn-block" onclick="exportFilteredResults()" style="margin-top: 0.5rem;">
+            📋 Download Filtered Results
+          </button>
+          <button class="btn btn-outline btn-block" onclick="exportStudentList()" style="margin-top: 0.5rem;">
+            👥 Download Student List
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon orange">📊</div>
+            <h3>Quick Stats</h3>
+          </div>
+          <div style="font-size: 0.9rem;">
+            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+              <span>Highest Mark</span>
+              <strong id="statHighest">-</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+              <span>Lowest Mark</span>
+              <strong id="statLowest">-</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+              <span>Pass Rate (≥50)</span>
+              <strong id="statPassRate">-</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0;">
+              <span>Total Students</span>
+              <strong id="statTotalStudents">-</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Deadline Management -->
     <div class="card" style="margin-bottom: 1.5rem;">
       <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
@@ -419,6 +512,7 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/dashboard.js"></script>

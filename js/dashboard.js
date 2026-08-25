@@ -6,6 +6,7 @@ let allSubmissions = [];
 let allStudents = [];
 let currentReviewId = null;
 let currentDeleteId = null;
+let progressChart = null;
 
 // ---------- Initialize ----------
 document.addEventListener('DOMContentLoaded', async () => {
@@ -27,6 +28,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Load data
     await loadSubmissions();
     await loadDeadline();
+
+    // Initialize chart
+    initChart();
+    updateChartStudentList();
+    updateChart();
   } catch (e) {
     console.error('Dashboard init error:', e);
     showToast('Error loading dashboard. Please refresh.', 'error');
@@ -64,6 +70,8 @@ async function loadSubmissions() {
     allSubmissions = data || [];
     updateStats();
     applyFilters();
+    updateChartStudentList();
+    updateChart();
   } catch (e) {
     console.error('Load submissions error:', e);
     showToast('Error loading submissions.', 'error');
@@ -85,6 +93,18 @@ function updateStats() {
   document.getElementById('statPending').textContent = pending;
   document.getElementById('statResubmit').textContent = resubmit;
   document.getElementById('statAverage').textContent = average !== '-' ? average + '%' : '-';
+
+  // Quick stats
+  const highest = marks.length > 0 ? Math.max(...marks) : '-';
+  const lowest = marks.length > 0 ? Math.min(...marks) : '-';
+  const passCount = marks.filter(m => m >= 50).length;
+  const passRate = marks.length > 0 ? Math.round((passCount / marks.length) * 100) + '%' : '-';
+  const uniqueStudents = new Set(allSubmissions.map(s => s.student_username || s.student_name)).size;
+
+  document.getElementById('statHighest').textContent = highest !== '-' ? highest + '/100' : '-';
+  document.getElementById('statLowest').textContent = lowest !== '-' ? lowest + '/100' : '-';
+  document.getElementById('statPassRate').textContent = passRate;
+  document.getElementById('statTotalStudents').textContent = uniqueStudents || '-';
 }
 
 // ---------- Apply Filters ----------
@@ -779,4 +799,320 @@ async function clearAllStudents() {
   } catch (error) {
     showToast('Error clearing students: ' + error.message, 'error');
   }
+}
+
+// ============================================
+// PROGRESS CHART
+// ============================================
+
+// ---------- Initialize Chart ----------
+function initChart() {
+  const ctx = document.getElementById('progressChart');
+  if (!ctx) return;
+
+  progressChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: []
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: {
+            usePointStyle: true,
+            padding: 15,
+            font: { family: 'Poppins', size: 12 }
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(30, 41, 59, 0.9)',
+          titleFont: { family: 'Poppins', size: 13 },
+          bodyFont: { family: 'Poppins', size: 12 },
+          padding: 12,
+          cornerRadius: 8,
+          callbacks: {
+            label: function(context) {
+              return context.dataset.label + ': ' + context.parsed.y + '/100';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          title: {
+            display: true,
+            text: 'Mark',
+            font: { family: 'Poppins', weight: '600', size: 13 }
+          },
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          ticks: { font: { family: 'Poppins', size: 11 } }
+        },
+        x: {
+          title: {
+            display: true,
+            text: 'Submission Date',
+            font: { family: 'Poppins', weight: '600', size: 13 }
+          },
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          ticks: { font: { family: 'Poppins', size: 11 }, maxRotation: 45 }
+        }
+      }
+    }
+  });
+}
+
+// ---------- Update Chart Student List ----------
+function updateChartStudentList() {
+  const select = document.getElementById('chartStudent');
+  const gradeFilter = document.getElementById('chartGrade').value;
+  const sectionFilter = document.getElementById('chartSection').value;
+
+  // Get unique students from submissions that have marks
+  const reviewedSubs = allSubmissions.filter(s =>
+    s.status === 'Reviewed' && s.mark !== null && s.mark !== undefined
+  );
+
+  let students = [...new Set(reviewedSubs.map(s => s.student_name))];
+
+  // Apply grade/section filter
+  if (gradeFilter || sectionFilter) {
+    students = students.filter(name => {
+      const sub = reviewedSubs.find(s => s.student_name === name);
+      if (!sub) return false;
+      if (gradeFilter && sub.grade !== gradeFilter) return false;
+      if (sectionFilter && sub.section !== sectionFilter) return false;
+      return true;
+    });
+  }
+
+  students.sort();
+
+  // Save current value
+  const current = select.value;
+
+  // Rebuild options
+  select.innerHTML = '<option value="all">All Students (Average)</option>';
+  students.forEach(name => {
+    select.innerHTML += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+  });
+
+  // Restore selection if still available
+  if (students.includes(current) || current === 'all') {
+    select.value = current;
+  }
+}
+
+// ---------- Update Chart ----------
+function updateChart() {
+  if (!progressChart) return;
+
+  const selectedStudent = document.getElementById('chartStudent').value;
+  const gradeFilter = document.getElementById('chartGrade').value;
+  const sectionFilter = document.getElementById('chartSection').value;
+  const noData = document.getElementById('chartNoData');
+
+  // Get reviewed submissions with marks
+  let subs = allSubmissions.filter(s =>
+    s.status === 'Reviewed' && s.mark !== null && s.mark !== undefined
+  );
+
+  // Apply grade/section filter
+  if (gradeFilter) subs = subs.filter(s => s.grade === gradeFilter);
+  if (sectionFilter) subs = subs.filter(s => s.section === sectionFilter);
+
+  if (subs.length === 0) {
+    progressChart.data.labels = [];
+    progressChart.data.datasets = [];
+    progressChart.update();
+    noData.style.display = 'block';
+    document.getElementById('progressChart').style.display = 'none';
+    return;
+  }
+
+  noData.style.display = 'none';
+  document.getElementById('progressChart').style.display = 'block';
+
+  // Sort by date
+  subs.sort((a, b) => new Date(a.submission_date) - new Date(b.submission_date));
+
+  // Color palette for multiple students
+  const colors = [
+    { border: '#4F46E5', bg: 'rgba(79,70,229,0.1)' },
+    { border: '#10B981', bg: 'rgba(16,185,129,0.1)' },
+    { border: '#F59E0B', bg: 'rgba(245,158,11,0.1)' },
+    { border: '#EF4444', bg: 'rgba(239,68,68,0.1)' },
+    { border: '#8B5CF6', bg: 'rgba(139,92,246,0.1)' },
+    { border: '#EC4899', bg: 'rgba(236,72,153,0.1)' },
+    { border: '#06B6D4', bg: 'rgba(6,182,212,0.1)' },
+    { border: '#F97316', bg: 'rgba(249,115,22,0.1)' }
+  ];
+
+  if (selectedStudent === 'all') {
+    // Group by date and calculate average
+    const dateMap = {};
+    subs.forEach(s => {
+      const dateKey = new Date(s.submission_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      if (!dateMap[dateKey]) dateMap[dateKey] = [];
+      dateMap[dateKey].push(parseFloat(s.mark));
+    });
+
+    const labels = Object.keys(dateMap);
+    const avgData = labels.map(d => Math.round(dateMap[d].reduce((a, b) => a + b, 0) / dateMap[d].length));
+
+    progressChart.data.labels = labels;
+    progressChart.data.datasets = [{
+      label: 'Class Average',
+      data: avgData,
+      borderColor: colors[0].border,
+      backgroundColor: colors[0].bg,
+      borderWidth: 3,
+      fill: true,
+      tension: 0.3,
+      pointRadius: 5,
+      pointHoverRadius: 8,
+      pointBackgroundColor: colors[0].border
+    }];
+  } else {
+    // Show selected student's progress
+    const studentSubs = subs.filter(s => s.student_name === selectedStudent);
+
+    const labels = studentSubs.map(s =>
+      new Date(s.submission_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    );
+    const marks = studentSubs.map(s => parseFloat(s.mark));
+
+    progressChart.data.labels = labels;
+    progressChart.data.datasets = [{
+      label: selectedStudent,
+      data: marks,
+      borderColor: colors[0].border,
+      backgroundColor: colors[0].bg,
+      borderWidth: 3,
+      fill: true,
+      tension: 0.3,
+      pointRadius: 6,
+      pointHoverRadius: 9,
+      pointBackgroundColor: colors[0].border
+    }];
+  }
+
+  progressChart.update();
+}
+
+// ============================================
+// EXCEL EXPORT
+// ============================================
+
+// ---------- Export All Results ----------
+function exportAllResults() {
+  if (allSubmissions.length === 0) {
+    showToast('No submissions to export.', 'warning');
+    return;
+  }
+
+  const data = allSubmissions
+    .filter(s => s.status !== 'Settings')
+    .map(s => ({
+      'Student Name': s.student_name,
+      'Username': s.student_username || '',
+      'Grade': s.grade,
+      'Section': s.section,
+      'File Name': s.file_name || '',
+      'Submission Date': s.submission_date ? formatDateTime(s.submission_date) : '',
+      'Status': s.status,
+      'Mark': s.mark !== null && s.mark !== undefined ? s.mark : '',
+      'Teacher Feedback': s.teacher_feedback || '',
+      'Submission ID': s.submission_id || ''
+    }));
+
+  downloadExcel(data, 'English_Task_All_Results');
+  showToast('Excel file downloaded!', 'success');
+}
+
+// ---------- Export Filtered Results ----------
+function exportFilteredResults() {
+  const search = document.getElementById('filterSearch').value.toLowerCase().trim();
+  const grade = document.getElementById('filterGrade').value;
+  const section = document.getElementById('filterSection').value;
+  const status = document.getElementById('filterStatus').value;
+
+  let filtered = [...allSubmissions].filter(s => s.status !== 'Settings');
+
+  if (search) filtered = filtered.filter(s => s.student_name && s.student_name.toLowerCase().includes(search));
+  if (grade) filtered = filtered.filter(s => s.grade === grade);
+  if (section) filtered = filtered.filter(s => s.section === section);
+  if (status) filtered = filtered.filter(s => s.status === status);
+
+  if (filtered.length === 0) {
+    showToast('No submissions match your current filters.', 'warning');
+    return;
+  }
+
+  const data = filtered.map(s => ({
+    'Student Name': s.student_name,
+    'Username': s.student_username || '',
+    'Grade': s.grade,
+    'Section': s.section,
+    'File Name': s.file_name || '',
+    'Submission Date': s.submission_date ? formatDateTime(s.submission_date) : '',
+    'Status': s.status,
+    'Mark': s.mark !== null && s.mark !== undefined ? s.mark : '',
+    'Teacher Feedback': s.teacher_feedback || '',
+    'Submission ID': s.submission_id || ''
+  }));
+
+  let filterLabel = 'Filtered';
+  if (grade) filterLabel += '_Grade' + grade;
+  if (section) filterLabel += '_Sec' + section;
+  if (status) filterLabel += '_' + status.replace(/ /g, '');
+
+  downloadExcel(data, 'English_Task_' + filterLabel);
+  showToast('Filtered Excel file downloaded!', 'success');
+}
+
+// ---------- Export Student List ----------
+function exportStudentList() {
+  if (allStudents.length === 0) {
+    showToast('No students to export.', 'warning');
+    return;
+  }
+
+  const data = allStudents.map(s => ({
+    'Username': s.username,
+    'Password': s.password,
+    'Student Name': s.student_name,
+    'Grade': s.grade,
+    'Section': s.section
+  }));
+
+  downloadExcel(data, 'English_Task_Student_List');
+  showToast('Student list downloaded!', 'success');
+}
+
+// ---------- Download Excel Helper ----------
+function downloadExcel(data, filename) {
+  const ws = XLSX.utils.json_to_sheet(data);
+
+  // Auto-size columns
+  const colWidths = Object.keys(data[0] || {}).map(key => ({
+    wch: Math.max(key.length, ...data.map(row => String(row[key] || '').length)) + 2
+  }));
+  ws['!cols'] = colWidths;
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Results');
+
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `${filename}_${dateStr}.xlsx`);
 }
