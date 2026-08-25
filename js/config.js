@@ -8,11 +8,11 @@
 // NEVER put your SERVICE_ROLE_KEY here!
 // ============================================
 
-const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY_HERE';
+const SUPABASE_URL = 'https://qhqudpgmgyfclecxwagr.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_jdIrbdoqoi-jrULiU3OokA_u2IB71_H';
 
 // Teacher dashboard password (change this to a strong password)
-const TEACHER_PASSWORD = 'teacher2026';
+const TEACHER_PASSWORD = 'EEee11@@';
 
 // Supabase table name
 const TABLE_NAME = 'submissions';
