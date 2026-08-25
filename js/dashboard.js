@@ -3,6 +3,7 @@
 // ============================================
 
 let allSubmissions = [];
+let allStudents = [];
 let currentReviewId = null;
 let currentDeleteId = null;
 
@@ -492,4 +493,290 @@ function saveTeacherName() {
   document.getElementById('teacherAvatar').textContent = name.charAt(0).toUpperCase();
   closeModal('profileModal');
   showToast('Teacher name updated!', 'success');
+}
+
+// ============================================
+// STUDENT MANAGEMENT
+// ============================================
+
+// ---------- Open Students Modal ----------
+async function openStudentsModal() {
+  openModal('studentsModal');
+  await loadStudents();
+}
+
+// ---------- Load Students ----------
+async function loadStudents() {
+  try {
+    const db = getSupabase();
+    if (!db) return;
+
+    const { data, error } = await db
+      .from('students')
+      .select('*')
+      .order('grade', { ascending: true })
+      .order('section', { ascending: true })
+      .order('student_name', { ascending: true });
+
+    if (error) {
+      console.error('Load students error:', error);
+      return;
+    }
+
+    allStudents = data || [];
+    renderStudentsList();
+  } catch (e) {
+    console.error('Load students error:', e);
+  }
+}
+
+// ---------- Render Students List ----------
+function renderStudentsList() {
+  const list = document.getElementById('studentsList');
+  const count = document.getElementById('studentCount');
+  count.textContent = allStudents.length;
+
+  if (allStudents.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state" style="padding: 1.5rem;">
+        <div class="empty-icon" style="font-size: 2.5rem;">👥</div>
+        <h3 style="font-size: 1rem;">No students yet</h3>
+        <p style="font-size: 0.85rem;">Upload an Excel file or add students manually.</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = `
+    <table style="width: 100%; font-size: 0.85rem;">
+      <thead>
+        <tr>
+          <th style="padding: 0.5rem;">Username</th>
+          <th style="padding: 0.5rem;">Name</th>
+          <th style="padding: 0.5rem;">Grade</th>
+          <th style="padding: 0.5rem;">Section</th>
+          <th style="padding: 0.5rem;">Password</th>
+          <th style="padding: 0.5rem;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${allStudents.map(s => `
+          <tr>
+            <td style="padding: 0.5rem; font-weight: 600;">${escapeHtml(s.username)}</td>
+            <td style="padding: 0.5rem;">${escapeHtml(s.student_name)}</td>
+            <td style="padding: 0.5rem;">${escapeHtml(s.grade)}</td>
+            <td style="padding: 0.5rem;">${escapeHtml(s.section)}</td>
+            <td style="padding: 0.5rem; font-family: monospace; color: var(--text-light);">${escapeHtml(s.password)}</td>
+            <td style="padding: 0.5rem;">
+              <button class="btn btn-sm btn-danger btn-icon" onclick="deleteStudent('${s.id}')" title="Delete" style="width: 28px; height: 28px; font-size: 0.8rem;">🗑️</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ---------- Add Single Student ----------
+async function addSingleStudent() {
+  const username = document.getElementById('newUsername').value.trim().toLowerCase();
+  const password = document.getElementById('newPassword').value.trim();
+  const studentName = document.getElementById('newStudentName').value.trim();
+  const grade = document.getElementById('newGrade').value;
+  const section = document.getElementById('newSection').value;
+  const alertDiv = document.getElementById('studentsAlert');
+
+  if (!username || !password || !studentName) {
+    alertDiv.innerHTML = '<div class="alert alert-danger"><span class="alert-icon">⚠️</span><div>Please fill in all fields (username, password, name).</div></div>';
+    return;
+  }
+
+  try {
+    const db = getSupabase();
+    if (!db) throw new Error('Database connection not available.');
+
+    const { error } = await db
+      .from('students')
+      .insert({
+        username: username,
+        password: password,
+        student_name: studentName,
+        grade: grade,
+        section: section
+      });
+
+    if (error) {
+      if (error.message.includes('unique')) {
+        throw new Error('Username "' + username + '" already exists. Choose a different username.');
+      }
+      throw new Error(error.message);
+    }
+
+    showToast('Student "' + studentName + '" added successfully!', 'success');
+    alertDiv.innerHTML = '';
+
+    // Clear form
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newPassword').value = '';
+    document.getElementById('newStudentName').value = '';
+
+    await loadStudents();
+  } catch (error) {
+    console.error('Add student error:', error);
+    alertDiv.innerHTML = `<div class="alert alert-danger"><span class="alert-icon">❌</span><div>${error.message}</div></div>`;
+  }
+}
+
+// ---------- Excel Upload ----------
+async function handleExcelUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const alertDiv = document.getElementById('studentsAlert');
+
+  try {
+    const data = await file.arrayBuffer();
+    const workbook = XLSX.read(data, { type: 'array' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet);
+
+    if (rows.length === 0) {
+      alertDiv.innerHTML = '<div class="alert alert-warning"><span class="alert-icon">⚠️</span><div>The Excel file is empty.</div></div>';
+      return;
+    }
+
+    // Validate columns
+    const firstRow = rows[0];
+    const hasUsername = 'username' in firstRow || 'Username' in firstRow;
+    const hasPassword = 'password' in firstRow || 'Password' in firstRow;
+    const hasName = 'name' in firstRow || 'Name' in firstRow || 'student_name' in firstRow || 'Student Name' in firstRow;
+    const hasGrade = 'grade' in firstRow || 'Grade' in firstRow;
+    const hasSection = 'section' in firstRow || 'Section' in firstRow;
+
+    if (!hasUsername || !hasPassword || !hasName || !hasGrade || !hasSection) {
+      alertDiv.innerHTML = `
+        <div class="alert alert-danger">
+          <span class="alert-icon">❌</span>
+          <div>
+            <strong>Invalid Excel format.</strong>
+            <p style="margin: 0.5rem 0 0; font-size: 0.85rem;">Your Excel file must have these column headers: <strong>username, password, name, grade, section</strong></p>
+            <p style="margin: 0.25rem 0 0; font-size: 0.85rem;">Found columns: ${Object.keys(firstRow).join(', ')}</p>
+          </div>
+        </div>`;
+      return;
+    }
+
+    // Normalize column names
+    const students = rows.map(row => ({
+      username: String(row.username || row.Username || '').trim().toLowerCase(),
+      password: String(row.password || row.Password || '').trim(),
+      student_name: String(row.name || row.Name || row.student_name || row['Student Name'] || '').trim(),
+      grade: String(row.grade || row.Grade || '').trim(),
+      section: String(row.section || row.Section || '').trim()
+    })).filter(s => s.username && s.password && s.student_name);
+
+    if (students.length === 0) {
+      alertDiv.innerHTML = '<div class="alert alert-warning"><span class="alert-icon">⚠️</span><div>No valid student rows found. Make sure all required fields are filled.</div></div>';
+      return;
+    }
+
+    // Insert students
+    const db = getSupabase();
+    if (!db) throw new Error('Database connection not available.');
+
+    let inserted = 0;
+    let skipped = 0;
+    let errors = [];
+
+    for (const student of students) {
+      const { error } = await db
+        .from('students')
+        .insert(student);
+
+      if (error) {
+        if (error.message.includes('unique')) {
+          skipped++;
+        } else {
+          errors.push(student.username + ': ' + error.message);
+        }
+      } else {
+        inserted++;
+      }
+    }
+
+    let msg = `✅ ${inserted} student(s) added successfully!`;
+    if (skipped > 0) msg += ` ⚠️ ${skipped} skipped (duplicate username).`;
+    if (errors.length > 0) msg += ` ❌ ${errors.length} errors.`;
+
+    alertDiv.innerHTML = `<div class="alert alert-success"><span class="alert-icon">✅</span><div>${msg}</div></div>`;
+    showToast(`${inserted} student(s) imported!`, 'success');
+
+    input.value = '';
+    await loadStudents();
+
+  } catch (error) {
+    console.error('Excel upload error:', error);
+    alertDiv.innerHTML = `<div class="alert alert-danger"><span class="alert-icon">❌</span><div>Error reading Excel file: ${error.message}</div></div>`;
+    input.value = '';
+  }
+}
+
+// ---------- Download Template ----------
+function downloadTemplate() {
+  const template = [
+    { username: 'ahmed123', password: 'pass1234', name: 'Ahmed Ali', grade: '6', section: 'A' },
+    { username: 'sara456', password: 'pass5678', name: 'Sara Mohammed', grade: '6', section: 'B' },
+    { username: 'omar789', password: 'pass9012', name: 'Omar Hassan', grade: '7', section: 'A' }
+  ];
+
+  const ws = XLSX.utils.json_to_sheet(template);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Students');
+  XLSX.writeFile(wb, 'students-template.xlsx');
+  showToast('Template downloaded!', 'success');
+}
+
+// ---------- Delete Student ----------
+async function deleteStudent(id) {
+  if (!confirm('Are you sure you want to delete this student?')) return;
+
+  try {
+    const db = getSupabase();
+    if (!db) throw new Error('Database connection not available.');
+
+    const { error } = await db
+      .from('students')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw new Error(error.message);
+
+    showToast('Student deleted.', 'success');
+    await loadStudents();
+  } catch (error) {
+    showToast('Error deleting student: ' + error.message, 'error');
+  }
+}
+
+// ---------- Clear All Students ----------
+async function clearAllStudents() {
+  if (!confirm('Are you sure you want to delete ALL students? This cannot be undone.')) return;
+  if (!confirm('This will remove all student accounts. Students will not be able to log in. Continue?')) return;
+
+  try {
+    const db = getSupabase();
+    if (!db) throw new Error('Database connection not available.');
+
+    const { error } = await db
+      .from('students')
+      .delete()
+      .neq('id', '00000000-0000-0000-0000-000000000000');
+
+    if (error) throw new Error(error.message);
+
+    showToast('All students deleted.', 'success');
+    await loadStudents();
+  } catch (error) {
+    showToast('Error clearing students: ' + error.message, 'error');
+  }
 }

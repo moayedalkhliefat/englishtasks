@@ -6,32 +6,114 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await loadSupabase();
     getSupabase();
+
+    // Check if student is logged in
+    if (sessionStorage.getItem('student_logged_in') === 'true') {
+      // Show student info bar
+      const bar = document.getElementById('studentBar');
+      bar.style.display = 'block';
+      document.getElementById('studentBarName').textContent = sessionStorage.getItem('student_name');
+      document.getElementById('studentBarGrade').textContent = 'Grade ' + sessionStorage.getItem('student_grade');
+      document.getElementById('studentBarSection').textContent = 'Section ' + sessionStorage.getItem('student_section');
+
+      // Load all submissions for this student
+      await loadMySubmissions();
+    }
   } catch (e) {
     console.error('Init error:', e);
   }
 });
 
+// ---------- Load My Submissions ----------
+async function loadMySubmissions() {
+  const username = sessionStorage.getItem('student_username');
+  if (!username) return;
+
+  try {
+    const db = getSupabase();
+    if (!db) return;
+
+    const { data, error } = await db
+      .from(TABLE_NAME)
+      .select('*')
+      .eq('student_username', username)
+      .neq('status', 'Settings')
+      .order('submission_date', { ascending: false });
+
+    if (error) {
+      console.error('Load submissions error:', error);
+      return;
+    }
+
+    const section = document.getElementById('mySubmissionsSection');
+    const list = document.getElementById('mySubmissionsList');
+
+    if (!data || data.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state" style="padding: 2rem 1rem;">
+          <div class="empty-icon">📭</div>
+          <h3>No submissions yet</h3>
+          <p>You haven't submitted any work yet.</p>
+          <a href="submit.html" class="btn btn-success" style="margin-top: 0.5rem;">📤 Submit Your First Task</a>
+        </div>
+      `;
+      section.style.display = 'block';
+      return;
+    }
+
+    list.innerHTML = data.map(s => `
+      <div class="submission-mobile-card" style="cursor: pointer;" onclick="showSubmissionDetail('${s.submission_id}')">
+        <div class="card-top">
+          <div class="student-info">
+            <h4>${getFileIcon(s.file_name)} ${escapeHtml(s.file_name || 'No file')}</h4>
+            <p>Submitted: ${formatDateShort(s.submission_date)}</p>
+          </div>
+          ${getStatusBadge(s.status)}
+        </div>
+        <div class="card-details">
+          <div class="detail-item">
+            <div class="label">Submission ID</div>
+            <div class="value" style="font-family: monospace; letter-spacing: 1px;">${escapeHtml(s.submission_id)}</div>
+          </div>
+          <div class="detail-item">
+            <div class="label">Mark</div>
+            <div class="value">${s.mark !== null && s.mark !== undefined ? s.mark + '/100' : '-'}</div>
+          </div>
+        </div>
+        ${s.teacher_feedback ? `
+          <div style="background: rgba(16,185,129,0.08); padding: 0.75rem; border-radius: var(--radius); margin-top: 0.5rem;">
+            <p style="margin: 0; font-size: 0.8rem; color: var(--text-lighter); font-weight: 600;">Teacher Feedback:</p>
+            <p style="margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--text);">${escapeHtml(s.teacher_feedback)}</p>
+          </div>
+        ` : ''}
+        ${s.status === 'Needs Resubmission' ? `
+          <div class="alert alert-warning" style="margin-top: 0.75rem; margin-bottom: 0;">
+            <span class="alert-icon">🔄</span>
+            <div>Your teacher requested a resubmission. <a href="submit.html" style="color: inherit; font-weight: 700;">Submit Again →</a></div>
+          </div>
+        ` : ''}
+      </div>
+    `).join('');
+
+    section.style.display = 'block';
+
+  } catch (e) {
+    console.error('Load my submissions error:', e);
+  }
+}
+
+// ---------- Show Submission Detail (auto-fill the check form) ----------
+function showSubmissionDetail(submissionId) {
+  document.getElementById('checkId').value = submissionId;
+  checkSubmission();
+}
+
+// ---------- Check Submission ----------
 async function checkSubmission() {
-  const name = document.getElementById('checkName').value.trim();
-  const grade = document.getElementById('checkGrade').value;
-  const section = document.getElementById('checkSection').value;
   const submissionId = document.getElementById('checkId').value.trim().toUpperCase();
   const alertDiv = document.getElementById('statusAlert');
   const resultDiv = document.getElementById('statusResult');
 
-  // Validate
-  if (!name) {
-    showAlert(alertDiv, 'Please enter your name.', 'danger');
-    return;
-  }
-  if (!grade) {
-    showAlert(alertDiv, 'Please select your grade.', 'danger');
-    return;
-  }
-  if (!section) {
-    showAlert(alertDiv, 'Please select your section.', 'danger');
-    return;
-  }
   if (!submissionId) {
     showAlert(alertDiv, 'Please enter your Submission ID.', 'danger');
     return;
@@ -50,20 +132,37 @@ async function checkSubmission() {
       throw new Error('Database connection not available. Please check your internet connection.');
     }
 
-    // Query for the submission
-    // Match by submission_id, student_name, grade, and section for security
-    const { data, error } = await db
+    // If logged in, match by username + submission_id
+    // If not logged in, match by name + grade + section + submission_id
+    let query = db
       .from(TABLE_NAME)
       .select('*')
       .eq('submission_id', submissionId)
-      .eq('student_name', name)
-      .eq('grade', grade)
-      .eq('section', section)
-      .neq('status', 'Settings')
-      .single();
+      .neq('status', 'Settings');
+
+    if (sessionStorage.getItem('student_logged_in') === 'true') {
+      // Logged in: match by username
+      query = query.eq('student_username', sessionStorage.getItem('student_username'));
+    } else {
+      // Not logged in: match by name + grade + section
+      const name = document.getElementById('checkName') ? document.getElementById('checkName').value.trim() : '';
+      const grade = document.getElementById('checkGrade') ? document.getElementById('checkGrade').value : '';
+      const section = document.getElementById('checkSection') ? document.getElementById('checkSection').value : '';
+
+      if (!name || !grade || !section) {
+        showAlert(alertDiv, 'Please log in to check your submission status.', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = '🔍 Check Status';
+        return;
+      }
+
+      query = query.eq('student_name', name).eq('grade', grade).eq('section', section);
+    }
+
+    const { data, error } = await query.single();
 
     if (error || !data) {
-      showAlert(alertDiv, 'No submission found with the provided details. Please check your information and Submission ID.', 'danger');
+      showAlert(alertDiv, 'No submission found with that ID. Please check and try again.', 'danger');
       return;
     }
 
@@ -109,8 +208,6 @@ async function checkSubmission() {
 
     resultDiv.style.display = 'block';
     clearAlert(alertDiv);
-
-    // Scroll to result
     resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   } catch (error) {
@@ -120,6 +217,16 @@ async function checkSubmission() {
     btn.disabled = false;
     btn.innerHTML = '🔍 Check Status';
   }
+}
+
+// ---------- Student Logout ----------
+function studentLogout() {
+  sessionStorage.removeItem('student_logged_in');
+  sessionStorage.removeItem('student_username');
+  sessionStorage.removeItem('student_name');
+  sessionStorage.removeItem('student_grade');
+  sessionStorage.removeItem('student_section');
+  window.location.href = 'student-login.html';
 }
 
 function showAlert(container, message, type) {

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Login - English Task</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span class="brand-icon">📚</span>
+        English Task
+      </a>
+      <button class="menu-toggle" onclick="toggleMenu()" aria-label="Toggle menu">☰</button>
+      <div class="navbar-links" id="navLinks">
+        <a href="index.html">🏠 Home</a>
+        <a href="student-login.html" class="active">🧑‍🎓 Student Login</a>
+        <a href="login.html">👩‍🏫 Teacher</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-icon">🧑‍🎓</div>
+      <h2>Student Login</h2>
+      <p class="login-subtitle">Enter your username and password to continue.</p>
+
+      <div id="loginAlert"></div>
+
+      <div class="form-group" style="text-align: left;">
+        <label>Username <span class="required">*</span></label>
+        <input type="text" id="loginUsername" class="form-control" placeholder="Enter your username" onkeydown="if(event.key==='Enter') studentLogin()">
+      </div>
+
+      <div class="form-group" style="text-align: left;">
+        <label>Password <span class="required">*</span></label>
+        <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" onkeydown="if(event.key==='Enter') studentLogin()">
+      </div>
+
+      <button class="btn btn-primary btn-lg btn-block" id="loginBtn" onclick="studentLogin()">
+        🔐 Login
+      </button>
+
+      <p style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-lighter);">
+        Ask your teacher if you don't have a username or password.
+      </p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">📚 English Task</p>
+      <p>An online platform for submitting English assignments.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // Check if already logged in
+    if (sessionStorage.getItem('student_logged_in') === 'true') {
+      window.location.href = 'submit.html';
+    }
+
+    async function studentLogin() {
+      const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      const alertDiv = document.getElementById('loginAlert');
+
+      if (!username) {
+        alertDiv.innerHTML = '<div class="alert alert-danger"><span class="alert-icon">⚠️</span><div>Please enter your username.</div></div>';
+        return;
+      }
+      if (!password) {
+        alertDiv.innerHTML = '<div class="alert alert-danger"><span class="alert-icon">⚠️</span><div>Please enter your password.</div></div>';
+        return;
+      }
+
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Logging in...';
+
+      try {
+        await loadSupabase();
+        const db = getSupabase();
+        if (!db) throw new Error('Database connection not available.');
+
+        const { data, error } = await db
+          .from('students')
+          .select('*')
+          .eq('username', username)
+          .eq('password', password)
+          .single();
+
+        if (error || !data) {
+          alertDiv.innerHTML = '<div class="alert alert-danger"><span class="alert-icon">❌</span><div>Incorrect username or password. Please try again.</div></div>';
+          document.getElementById('loginPassword').value = '';
+          document.getElementById('loginPassword').focus();
+          return;
+        }
+
+        // Store student session
+        sessionStorage.setItem('student_logged_in', 'true');
+        sessionStorage.setItem('student_username', data.username);
+        sessionStorage.setItem('student_name', data.student_name);
+        sessionStorage.setItem('student_grade', data.grade);
+        sessionStorage.setItem('student_section', data.section);
+
+        showToast('Login successful! Welcome ' + data.student_name, 'success');
+        setTimeout(() => {
+          window.location.href = 'submit.html';
+        }, 500);
+
+      } catch (error) {
+        console.error('Login error:', error);
+        alertDiv.innerHTML = '<div class="alert alert-danger"><span class="alert-icon">❌</span><div>' + (error.message || 'Login failed. Please try again.') + '</div></div>';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🔐 Login';
+      }
+    }
+  </script>
+</body>
+</html>

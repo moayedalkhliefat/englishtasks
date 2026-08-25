@@ -30,16 +30,20 @@
   <!-- Main Content -->
   <main class="container" style="padding-top: 2rem; padding-bottom: 3rem;">
 
-    <!-- Dashboard Header -->
-    <div class="dashboard-header">
-      <h2>📊 Teacher Dashboard</h2>
-      <div class="teacher-profile" onclick="openTeacherProfile()">
+    <!-- Teacher Profile & Student Management -->
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+      <!-- Teacher Profile -->
+      <div class="teacher-profile" onclick="openTeacherProfile()" style="flex: 0 0 auto;">
         <div class="teacher-avatar" id="teacherAvatar">M</div>
         <div>
           <div class="teacher-name" id="teacherDisplayName">Mr. Moayed Alkhliefat</div>
           <div style="font-size: 0.75rem; color: var(--text-lighter);">Click to edit</div>
         </div>
       </div>
+      <!-- Manage Students Button -->
+      <button class="btn btn-primary" onclick="openStudentsModal()" style="flex: 0 0 auto;">
+        👥 Manage Students
+      </button>
     </div>
 
     <!-- Statistics Cards -->
@@ -323,10 +327,98 @@
     </div>
   </div>
 
+  <!-- Students Management Modal -->
+  <div class="modal-overlay" id="studentsModal">
+    <div class="modal" style="max-width: 700px;">
+      <div class="modal-header">
+        <h3>👥 Manage Students</h3>
+        <button class="modal-close" onclick="closeModal('studentsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="studentsAlert"></div>
+
+        <!-- Upload Excel Section -->
+        <div class="card" style="margin-bottom: 1.5rem; border: 2px dashed var(--border); background: #F8FAFC;">
+          <div style="text-align: center;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📊</div>
+            <h4 style="margin-bottom: 0.5rem;">Upload Student Accounts (Excel)</h4>
+            <p style="font-size: 0.85rem; margin-bottom: 1rem;">
+              Upload an Excel file (.xlsx) with columns: <strong>username</strong>, <strong>password</strong>, <strong>name</strong>, <strong>grade</strong>, <strong>section</strong>
+            </p>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display: none;" onchange="handleExcelUpload(this)">
+            <button class="btn btn-primary" onclick="document.getElementById('excelFileInput').click()">
+              📁 Choose Excel File
+            </button>
+            <button class="btn btn-outline" onclick="downloadTemplate()" style="margin-left: 0.5rem;">
+              📥 Download Template
+            </button>
+          </div>
+        </div>
+
+        <!-- Add Single Student -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h4 style="margin-bottom: 1rem;">➕ Add Single Student</h4>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group" style="margin-bottom: 0.5rem;">
+              <label style="font-size: 0.8rem;">Username</label>
+              <input type="text" id="newUsername" class="form-control" placeholder="e.g. ahmed123" style="padding: 0.6rem 0.75rem; font-size: 0.9rem;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0.5rem;">
+              <label style="font-size: 0.8rem;">Password</label>
+              <input type="text" id="newPassword" class="form-control" placeholder="e.g. pass1234" style="padding: 0.6rem 0.75rem; font-size: 0.9rem;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0.5rem;">
+              <label style="font-size: 0.8rem;">Full Name</label>
+              <input type="text" id="newStudentName" class="form-control" placeholder="e.g. Ahmed Ali" style="padding: 0.6rem 0.75rem; font-size: 0.9rem;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+              <div class="form-group" style="margin-bottom: 0.5rem;">
+                <label style="font-size: 0.8rem;">Grade</label>
+                <select id="newGrade" class="form-control" style="padding: 0.6rem 0.75rem; font-size: 0.9rem;">
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0.5rem;">
+                <label style="font-size: 0.8rem;">Section</label>
+                <select id="newSection" class="form-control" style="padding: 0.6rem 0.75rem; font-size: 0.9rem;">
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                  <option value="D">D</option>
+                  <option value="E">E</option>
+                  <option value="F">F</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-success btn-sm" onclick="addSingleStudent()" style="margin-top: 0.75rem;">
+            ➕ Add Student
+          </button>
+        </div>
+
+        <!-- Students List -->
+        <div class="card">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+            <h4 style="margin: 0;">📋 Current Students (<span id="studentCount">0</span>)</h4>
+            <button class="btn btn-sm btn-danger" onclick="clearAllStudents()">🗑️ Clear All</button>
+          </div>
+          <div id="studentsList" style="max-height: 300px; overflow-y: auto;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('studentsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/dashboard.js"></script>

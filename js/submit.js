@@ -8,6 +8,29 @@ let deadlinePassed = false;
 
 // ---------- Initialize ----------
 document.addEventListener('DOMContentLoaded', async () => {
+  // Check if student is logged in
+  if (sessionStorage.getItem('student_logged_in') !== 'true') {
+    window.location.href = 'student-login.html';
+    return;
+  }
+
+  // Load student info from session
+  const studentName = sessionStorage.getItem('student_name') || '';
+  const studentGrade = sessionStorage.getItem('student_grade') || '';
+  const studentSection = sessionStorage.getItem('student_section') || '';
+  const studentUsername = sessionStorage.getItem('student_username') || '';
+
+  // Fill in the form (readonly)
+  document.getElementById('studentName').value = studentName;
+  document.getElementById('studentGrade').value = 'Grade ' + studentGrade;
+  document.getElementById('studentSection').value = 'Section ' + studentSection;
+
+  // Fill in the top bar
+  document.getElementById('studentBarName').textContent = studentName;
+  document.getElementById('studentBarGrade').textContent = 'Grade ' + studentGrade;
+  document.getElementById('studentBarSection').textContent = 'Section ' + studentSection;
+  document.getElementById('studentBarUser').textContent = '@' + studentUsername;
+
   try {
     await loadSupabase();
     getSupabase();
@@ -43,6 +66,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 });
+
+// ---------- Student Logout ----------
+function studentLogout() {
+  sessionStorage.removeItem('student_logged_in');
+  sessionStorage.removeItem('student_username');
+  sessionStorage.removeItem('student_name');
+  sessionStorage.removeItem('student_grade');
+  sessionStorage.removeItem('student_section');
+  window.location.href = 'student-login.html';
+}
 
 // ---------- Check Deadline ----------
 async function checkDeadline() {
@@ -106,8 +139,6 @@ function goToStep(step) {
   });
 
   currentStep = step;
-
-  // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -116,25 +147,7 @@ function validateStep(step) {
   const alertDiv = document.getElementById('step' + step + 'Alert');
 
   if (step === 1) {
-    const name = document.getElementById('studentName').value.trim();
-    const grade = document.getElementById('studentGrade').value;
-    const section = document.getElementById('studentSection').value;
-
-    if (!name) {
-      showAlert(alertDiv, 'Please enter your name.', 'danger');
-      document.getElementById('studentName').focus();
-      return false;
-    }
-    if (!grade) {
-      showAlert(alertDiv, 'Please select your grade.', 'danger');
-      document.getElementById('studentGrade').focus();
-      return false;
-    }
-    if (!section) {
-      showAlert(alertDiv, 'Please select your section.', 'danger');
-      document.getElementById('studentSection').focus();
-      return false;
-    }
+    // Student info is auto-filled, always valid
     clearAlert(alertDiv);
     return true;
   }
@@ -166,7 +179,6 @@ function handleFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
 
-  // Check file size
   if (file.size > MAX_FILE_SIZE) {
     showToast(`File is too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`, 'error');
     e.target.value = '';
@@ -175,12 +187,10 @@ function handleFileSelect(e) {
 
   selectedFile = file;
 
-  // Show file info
   document.getElementById('fileName').textContent = file.name;
   document.getElementById('fileSize').textContent = formatFileSize(file.size);
   document.getElementById('fileInfo').classList.add('show');
 
-  // Update upload area text
   const dropZone = document.getElementById('dropZone');
   dropZone.querySelector('h4').textContent = 'File selected!';
   dropZone.querySelector('p').textContent = 'Click to change file';
@@ -200,16 +210,15 @@ function removeFile() {
 
 // ---------- Populate Review ----------
 function populateReview() {
-  document.getElementById('reviewName').textContent = document.getElementById('studentName').value.trim();
-  document.getElementById('reviewGrade').textContent = 'Grade ' + document.getElementById('studentGrade').value;
-  document.getElementById('reviewSection').textContent = 'Section ' + document.getElementById('studentSection').value;
+  document.getElementById('reviewName').textContent = document.getElementById('studentName').value;
+  document.getElementById('reviewGrade').textContent = document.getElementById('studentGrade').value;
+  document.getElementById('reviewSection').textContent = document.getElementById('studentSection').value;
   document.getElementById('reviewFile').textContent = selectedFile ? selectedFile.name : '-';
   document.getElementById('reviewFileSize').textContent = selectedFile ? formatFileSize(selectedFile.size) : '-';
 }
 
 // ---------- Submit Task ----------
 async function submitTask() {
-  // Check deadline again
   if (deadlinePassed) {
     showToast('The submission deadline has passed.', 'error');
     return;
@@ -225,16 +234,15 @@ async function submitTask() {
       throw new Error('Database connection not available. Please check your internet connection.');
     }
 
-    const studentName = document.getElementById('studentName').value.trim();
-    const grade = document.getElementById('studentGrade').value;
-    const section = document.getElementById('studentSection').value;
+    const studentName = sessionStorage.getItem('student_name');
+    const grade = sessionStorage.getItem('student_grade');
+    const section = sessionStorage.getItem('student_section');
+    const username = sessionStorage.getItem('student_username');
     const submissionId = generateSubmissionId();
 
     // Upload file to Supabase Storage
-    const fileExt = selectedFile.name.split('.').pop();
     const filePath = `${submissionId}/${Date.now()}_${selectedFile.name}`;
 
-    // Show progress
     document.getElementById('progressContainer').classList.add('show');
 
     const { data: uploadData, error: uploadError } = await db.storage
@@ -248,7 +256,6 @@ async function submitTask() {
       throw new Error('File upload failed: ' + uploadError.message);
     }
 
-    // Update progress to 100%
     document.getElementById('progressBar').style.width = '100%';
     document.getElementById('progressText').textContent = '100%';
 
@@ -268,6 +275,7 @@ async function submitTask() {
       .insert({
         submission_id: submissionId,
         student_name: studentName,
+        student_username: username,
         grade: grade,
         section: section,
         file_name: selectedFile.name,
@@ -297,7 +305,6 @@ async function submitTask() {
     document.getElementById('successDate').textContent = formatDateTime(new Date().toISOString());
     document.getElementById('successId').textContent = submissionId;
 
-    // Update steps to show all completed
     document.querySelectorAll('.step').forEach(s => s.classList.add('completed'));
 
     showToast('Your English Task has been submitted successfully!', 'success');
